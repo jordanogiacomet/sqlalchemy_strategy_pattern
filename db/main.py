@@ -32,8 +32,9 @@ class PostgreSQLConnection(ConnectionStrategy):
         self._engine = None
     
     def create_engine(self):
-        conn_str = "postgresql://postgres:12345@localhost:5432/banco_teste"
+        conn_str = "postgresql://postgres:12345@localhost:5432/picoles"
         self._engine = sa.create_engine(url=conn_str, echo=False)
+        return self._engine
 
 class Connection():
     def __init__(self, strategy: ConnectionStrategy) -> None:
@@ -63,6 +64,34 @@ connection.create_session()
 
 engine = connection.get_engine()
 
-with engine.connect() as conn:
-    result = conn.execute(text("select 'hello world'"))
-    print(result.all())
+
+class Operations:
+    def __init__(self, table: str):
+        self._table = table
+        
+    def create_table(self, **kwargs):
+        columns = ", ".join(kwargs.values())
+        statement = f"CREATE TABLE IF NOT EXISTS {self._table} ({columns})"
+        with engine.connect() as conn:
+            conn.execute(text(statement))
+            conn.commit()  
+            
+    def insert_at_table(self, *args, **kwargs):
+        columns = ", ".join(kwargs.values())
+        statement = f"INSERT INTO {self._table} ({columns}) VALUES {args}"
+        with engine.connect() as conn:
+            conn.execute(text(statement))
+            conn.commit()  
+    
+    def select_values(self, **kwargs):
+        columns = ", ".join(kwargs.values())
+        statement = f"SELECT {columns} FROM {self._table}"
+        with engine.connect() as conn:
+            result = conn.execute(text(statement))
+            for row in result:
+                print(row)
+
+op = Operations('new_table')
+op.create_table(column1='x', column2='y', column3='z')
+op.insert_at_table(1, 2, column1='x', column2='y')
+op.select_values(column1='x', column2='y', column3='z')
